@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Jozi LifeRP 3D Prototype</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10151c;color:#f4f7fb;font:15px system-ui,Arial;overflow:hidden}#game{display:block;width:100vw;height:100vh;background:#18232b}#hud{position:fixed;inset:0;pointer-events:none}.panel{background:#07111ddd;border:1px solid #3c5267;border-radius:12px;padding:10px 13px;box-shadow:0 5px 22px #0006}.brand{position:absolute;top:12px;left:12px;font-size:22px;font-weight:900;letter-spacing:.5px}.brand span{color:#ff334d}.stats{position:absolute;top:12px;right:12px;text-align:right}.bottom{position:absolute;left:12px;bottom:12px;max-width:310px}.controls{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}.button{border:1px solid #667d91;background:#172635;color:white;padding:10px 13px;border-radius:10px;font-weight:700;cursor:pointer}.button:active{transform:scale(.96)}.gold{background:#f5b900;color:#111;border-color:#ffe37b}.menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#050b12b8;pointer-events:auto}.card{width:min(540px,92vw);max-height:90vh;overflow:auto;background:#101b27;border:1px solid #5d7287;border-radius:18px;padding:22px}.card h1{margin:0 0 5px}.towns{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.town{padding:13px;border-radius:10px;background:#1c2c3c;border:1px solid #43586d;cursor:pointer}.town.active{border:2px solid #ffc400}.muted{color:#aab8c6;font-size:13px}.hide{display:none}.tip{font-size:12px;color:#b9c6d1}@media(max-width:600px){.brand{font-size:17px}.stats{font-size:12px}.bottom{max-width:220px;font-size:12px}.button{padding:9px;font-size:12px}.card{padding:16px}}
+</style></head><body>
+<canvas id="game"></canvas><div id="hud">
+<div class="brand panel">JOZI <span>LifeRP</span> <small style="font-size:10px;color:#b9c6d1">3D BROWSER PROTOTYPE</small></div>
+<div class="stats panel"><b id="townLabel">Soweto</b><br>Cash: <b id="cash">R 2,500</b><br>Role: <b id="role">Civilian</b></div>
+<div class="bottom panel"><b id="location">Soweto — Taxi Rank</b><div class="tip" id="msg">WASD / arrows move · E interact · drag/touch to look</div></div>
+<div class="controls"><button class="button" id="interact">E · Interact</button><button class="button" id="taxi">🚕 Spawn Taxi</button><button class="button" id="map">🗺 Towns</button></div>
+<div class="menu" id="menu"><div class="card"><h1>Welcome to <span style="color:#ff4058">Jozi LifeRP</span></h1><p class="muted">A lightweight 3D city sandbox. Select your starting district and role. This is a local prototype; online multiplayer is not connected.</p><div class="towns" id="towns"></div><label>Choose role</label><select id="roles" style="width:100%;padding:12px;margin:8px 0;background:#1b2b3a;color:white;border-radius:8px"><option>Civilian</option><option>Medic — Soweto Hospital</option><option>Police — Sandton Department</option><option>Government — Pretoria House</option><option>Military — Jo'burg CBD</option><option>Criminal — Jo'burg CBD</option></select><button class="button gold" id="start" style="width:100%;margin-top:8px">ENTER THE CITY</button><p class="tip">Prototype controls: WASD/arrow keys or on-screen arrows; E interact; taxi button spawns a vehicle.</p></div></div>
+</div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,dpr,started=false,selected='Soweto',town='Soweto',role='Civilian',cash=2500,car=false,px=0,pz=0,angle=0,keys={},touchX=null,last=0;
+const townData={
+'Soweto':{color:'#d89b53',landmark:'Hospital',x:-34,z:22,desc:'Soweto Hospital'},
+'Sandton':{color:'#62a6d9',landmark:'Police Department',x:30,z:20,desc:'Sandton Police Department'},
+'Pretoria':{color:'#9a8de0',landmark:'Government House',x:0,z:-34,desc:'Government House'},
+"Jo'burg CBD":{color:'#e16c78',landmark:'Military & Criminal Organisation',x:0,z:0,desc:'CBD Headquarters'}};
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}window.addEventListener('resize',resize);resize();
+const towns=document.getElementById('towns');for(const n of Object.keys(townData)){let el=document.createElement('div');el.className='town'+(n===selected?' active':'');el.innerHTML='<b>'+n+'</b><div class="muted">'+townData[n].landmark+'</div><small>🚕 Taxi rank</small>';el.onclick=()=>{selected=n;[...towns.children].forEach(x=>x.classList.remove('active'));el.classList.add('active')};towns.append(el)}
+function enter(){town=selected;role=document.getElementById('roles').value;px=townData[town].x;pz=townData[town].z;started=true;document.getElementById('menu').classList.add('hide');updateHud()}
+document.getElementById('start').onclick=enter;
+function updateHud(){document.getElementById('townLabel').textContent=town;document.getElementById('cash').textContent='R '+cash.toLocaleString('en-ZA');document.getElementById('role').textContent=role;document.getElementById('location').textContent=town+' — '+townData[town].landmark}
+function openMap(){document.getElementById('menu').classList.remove('hide');document.querySelector('#menu h1').textContent='Choose a town';document.querySelector('#menu p').textContent='Travel between the four connected districts. Every town has a taxi rank.';document.getElementById('start').textContent='TRAVEL / RESUME';document.getElementById('start').onclick=()=>{enter();document.getElementById('start').textContent='ENTER THE CITY';document.getElementById('start').onclick=enter};}
+document.getElementById('map').onclick=openMap;
+function spawnTaxi(){car=!car;document.getElementById('msg').textContent=car?'Taxi spawned. Drive with WASD / arrows.':'You left the taxi.'}
+document.getElementById('taxi').onclick=spawnTaxi;
+function interact(){let d=townData[town];if(Math.hypot(px-d.x,pz-d.z)<12){if(role.includes('Medic')&&town==='Soweto'){cash+=350;document.getElementById('msg').textContent='Hospital shift completed: +R350';}else if(role.includes('Police')&&town==='Sandton'){cash+=400;document.getElementById('msg').textContent='Patrol duty completed: +R400';}else if(role.includes('Government')&&town==='Pretoria'){cash+=300;document.getElementById('msg').textContent='Civic task completed: +R300';}else if((role.includes('Military')||role.includes('Criminal'))&&town==="Jo'burg CBD"){cash+=450;document.getElementById('msg').textContent='CBD mission completed: +R450';}else{cash+=100;document.getElementById('msg').textContent='Local task completed: +R100';}}else{document.getElementById('msg').textContent='Explore toward '+d.landmark+' or visit the taxi rank.'}updateHud()}
+document.getElementById('interact').onclick=interact;window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('pointerdown',e=>{touchX=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(touchX!==null){angle+=(e.clientX-touchX)*.006;touchX=e.clientX}});canvas.addEventListener('pointerup',()=>touchX=null);
+function project(x,z,y=0){let dx=x-px,dz=z-pz,ca=Math.cos(angle),sa=Math.sin(angle);let rx=dx*ca-dz*sa,rz=dx*sa+dz*ca;let depth=rz+48;if(depth<2)return null;let scale=460/depth;return [W/2+rx*scale,H*.54-(y*scale)+(depth>0?((rz)*.2):0),scale,depth]}
+function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
+function draw(){ctx.clearRect(0,0,W,H);let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#7ab5df');sky.addColorStop(.55,'#d6b98a');sky.addColorStop(1,'#25323a');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // distant skyline
+ for(let i=0;i<48;i++){let x=(i*137)%W,hh=30+(i*53)%145;ctx.fillStyle=i%3?'#52636c':'#344750';ctx.fillRect(x,H*.48-hh,22+(i%4)*8,hh)}
+ // ground plane
+ poly([[0,H*.54],[W,H*.54],[W,H],[0,H]],'#59634f');
+ // roads perspective bands
+ ctx.fillStyle='#353b40';ctx.beginPath();ctx.moveTo(W*.43,H*.54);ctx.lineTo(W*.57,H*.54);ctx.lineTo(W*1.2,H);ctx.lineTo(-W*.2,H);ctx.fill();
+ ctx.strokeStyle='#e6d9a2';ctx.lineWidth=2;ctx.setLineDash([18,16]);ctx.beginPath();ctx.moveTo(W*.5,H*.55);ctx.lineTo(W*.5,H);ctx.stroke();ctx.setLineDash([]);
+ // city blocks/buildings with perspective
+ for(let i=0;i<22;i++){let x=((i*173)%W),y=H*.52+(i%5)*25,w=35+(i%4)*18,h=50+(i*31)%130;ctx.fillStyle=['#8b918d','#b0a18b','#657a83','#9a7770'][i%4];ctx.fillRect(x,y-h,w,h);ctx.fillStyle='#d8c58b';for(let j=0;j<3;j++)ctx.fillRect(x+5+j*9,y-h+8,4,7)}
+ // connecting highway arcs
+ ctx.strokeStyle='#e7b54a';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(W*.08,H*.67);ctx.bezierCurveTo(W*.25,H*.35,W*.65,H*.8,W*.92,H*.45);ctx.stroke();ctx.strokeStyle='#f9e3a0';ctx.lineWidth=1;ctx.stroke();
+ // landmarks at town world coordinates
+ for(let n of Object.keys(townData)){let t=townData[n],p=project(t.x,t.z,0);if(!p)continue;let [x,y,s]=p;let size=Math.max(12,Math.min(50,s*17));ctx.fillStyle=t.color;ctx.beginPath();ctx.arc(x,y-12,size*.48,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font=`bold ${Math.max(10,size*.42)}px system-ui`;ctx.textAlign='center';ctx.fillText(n==='Jo\\'burg CBD'?'CBD':n,x,y-8);ctx.font=`${Math.max(9,size*.27)}px system-ui`;ctx.fillText('🚕 Taxi Rank',x,y+size*.65);ctx.fillStyle='#f7f7f7';ctx.fillRect(x-size*.25,y+size*.8,size*.5,4)}
+ // player or car
+ let cx=W/2,cy=H*.72;if(car){ctx.fillStyle='#e5b21b';poly([[cx-34,cy+7],[cx-24,cy-14],[cx+22,cy-14],[cx+36,cy+7],[cx+30,cy+18],[cx-30,cy+18]],'#e6b51c');ctx.fillStyle='#253644';ctx.fillRect(cx-17,cy-10,32,12);ctx.fillStyle='#111';ctx.fillRect(cx-27,cy+12,12,8);ctx.fillRect(cx+18,cy+12,12,8)}else{ctx.fillStyle='#111923';ctx.beginPath();ctx.arc(cx,cy-24,12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#202a35';ctx.fillRect(cx-15,cy-14,30,42);ctx.fillStyle='#ffcc9a';ctx.fillRect(cx-5,cy+27,10,14)}
+ // compass
+ ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.textAlign='left';ctx.fillText('N ↑',16,H-95);
+ requestAnimationFrame(draw)}
+function loop(){if(started){let speed=car?1.3:.65,dx=0,dz=0;if(keys.w||keys.arrowup)dz-=speed;if(keys.s||keys.arrowdown)dz+=speed;if(keys.a||keys.arrowleft)dx-=speed;if(keys.d||keys.arrowright)dx+=speed;let ca=Math.cos(angle),sa=Math.sin(angle);px+=dx*ca-dz*sa;pz+=dx*sa+dz*ca;
+ // assign district by nearest town; inter-town travel via continuous space
+ let nearest=Object.keys(townData).sort((a,b)=>Math.hypot(px-townData[a].x,pz-townData[a].z)-Math.hypot(px-townData[b].x,pz-townData[b].z))[0];if(nearest!==town){town=nearest;updateHud()}
+ }requestAnimationFrame(loop)}draw();loop();
+</script></body></html>
